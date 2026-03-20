@@ -34,19 +34,18 @@ function writeHighScore(value) {
 }
 
 function drawGrid() {
-  context.strokeStyle = '#d8d8d8';
-  context.lineWidth = 1;
+  // Dark background fill
+  context.fillStyle = '#0a1a2a';
+  context.fillRect(0, 0, canvas.width, canvas.height);
 
+  // Subtle grid dots
+  context.fillStyle = 'rgba(0, 180, 255, 0.12)';
   for (let i = 0; i <= gameState.gridSize; i += 1) {
-    const p = i * CELL_SIZE;
-    context.beginPath();
-    context.moveTo(p, 0);
-    context.lineTo(p, canvas.height);
-    context.stroke();
-    context.beginPath();
-    context.moveTo(0, p);
-    context.lineTo(canvas.width, p);
-    context.stroke();
+    for (let j = 0; j <= gameState.gridSize; j += 1) {
+      context.beginPath();
+      context.arc(i * CELL_SIZE, j * CELL_SIZE, 1, 0, Math.PI * 2);
+      context.fill();
+    }
   }
 }
 
@@ -55,31 +54,54 @@ function drawObstacle(x, y) {
   const cy = y * CELL_SIZE + CELL_SIZE / 2;
   const r = CELL_SIZE * 0.14;
 
-  context.fillStyle = '#6b6b6b';
+  context.fillStyle = '#2a4a5a';
   context.beginPath();
   context.arc(cx - 4, cy + 1, r * 1.2, 0, Math.PI * 2);
   context.arc(cx + 1, cy - 3, r * 1.4, 0, Math.PI * 2);
   context.arc(cx + 4, cy + 2, r, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = '#1a3a4a';
+  context.beginPath();
+  context.arc(cx - 3, cy, r, 0, Math.PI * 2);
+  context.arc(cx + 2, cy - 2, r * 1.1, 0, Math.PI * 2);
   context.fill();
 }
 
 function drawApple(x, y) {
   const cx = x * CELL_SIZE + CELL_SIZE / 2;
   const cy = y * CELL_SIZE + CELL_SIZE / 2 + 1;
-  const r = CELL_SIZE * 0.33;
+  const r = CELL_SIZE * 0.35;
 
-  context.fillStyle = '#d64541';
+  // Glow effect
+  context.shadowColor = '#ffaa00';
+  context.shadowBlur = 10;
+
+  // Golden cherry - two spheres
+  const grad = context.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, r * 1.3);
+  grad.addColorStop(0, '#ffe066');
+  grad.addColorStop(0.6, '#ffaa00');
+  grad.addColorStop(1, '#cc7700');
+  context.fillStyle = grad;
   context.beginPath();
-  context.arc(cx - r * 0.45, cy, r, 0, Math.PI * 2);
-  context.arc(cx + r * 0.45, cy, r, 0, Math.PI * 2);
+  context.arc(cx - r * 0.35, cy, r, 0, Math.PI * 2);
+  context.arc(cx + r * 0.35, cy, r, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = '#7b3f00';
-  context.fillRect(cx - 1, cy - r * 1.55, 2, 5);
+  context.shadowBlur = 0;
 
-  context.fillStyle = '#4caf50';
+  // Stem
+  context.strokeStyle = '#88cc44';
+  context.lineWidth = 1.5;
   context.beginPath();
-  context.ellipse(cx + 4, cy - r * 1.15, 4, 2, -0.45, 0, Math.PI * 2);
+  context.moveTo(cx, cy - r * 0.8);
+  context.quadraticCurveTo(cx + 3, cy - r * 1.8, cx + 6, cy - r * 1.6);
+  context.stroke();
+
+  // Sparkle highlight
+  context.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  context.beginPath();
+  context.arc(cx - r * 0.3, cy - r * 0.3, r * 0.2, 0, Math.PI * 2);
   context.fill();
 }
 
@@ -89,14 +111,27 @@ function drawSnakeBody(segment, index, length) {
   const taper = index / Math.max(1, length - 1);
   const radius = CELL_SIZE * (0.38 - taper * 0.13);
 
-  context.fillStyle = '#4f9d53';
+  // Cyan-to-blue gradient along body
+  const t = index / Math.max(1, length - 1);
+  const r = Math.round(0 + t * 40);
+  const g = Math.round(220 - t * 80);
+  const b = Math.round(255 - t * 30);
+
+  // Glow
+  context.shadowColor = `rgb(${r}, ${g}, ${b})`;
+  context.shadowBlur = 8;
+
+  context.fillStyle = `rgb(${r}, ${g}, ${b})`;
   context.beginPath();
   context.arc(cx, cy, radius, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = '#79c57a';
+  context.shadowBlur = 0;
+
+  // Bright inner highlight
+  context.fillStyle = `rgba(180, 255, 255, 0.3)`;
   context.beginPath();
-  context.arc(cx - radius * 0.28, cy - radius * 0.35, radius * 0.42, 0, Math.PI * 2);
+  context.arc(cx - radius * 0.2, cy - radius * 0.25, radius * 0.35, 0, Math.PI * 2);
   context.fill();
 }
 
@@ -104,13 +139,25 @@ function drawSnakeHead(segment, direction) {
   const cx = segment.x * CELL_SIZE + CELL_SIZE / 2;
   const cy = segment.y * CELL_SIZE + CELL_SIZE / 2;
   const eyeOffset = CELL_SIZE * 0.18;
-  const eyeRadius = 1.8;
+  const eyeRadius = 2.2;
   const noseOffset = CELL_SIZE * 0.28;
+  const headRadius = CELL_SIZE * 0.45;
 
-  context.fillStyle = '#2f7d32';
+  // Head glow
+  context.shadowColor = '#00ddff';
+  context.shadowBlur = 12;
+
+  // Head gradient
+  const headGrad = context.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, headRadius);
+  headGrad.addColorStop(0, '#66ffff');
+  headGrad.addColorStop(0.5, '#00ccee');
+  headGrad.addColorStop(1, '#0088aa');
+  context.fillStyle = headGrad;
   context.beginPath();
-  context.arc(cx, cy, CELL_SIZE * 0.43, 0, Math.PI * 2);
+  context.arc(cx, cy, headRadius, 0, Math.PI * 2);
   context.fill();
+
+  context.shadowBlur = 0;
 
   let eyes = [];
   if (direction === 'UP') {
@@ -135,43 +182,49 @@ function drawSnakeHead(segment, direction) {
     ];
   }
 
+  // Glowing white eyes
+  context.shadowColor = '#ffffff';
+  context.shadowBlur = 4;
   context.fillStyle = '#ffffff';
   eyes.forEach((eye) => {
     context.beginPath();
     context.arc(eye.x, eye.y, eyeRadius, 0, Math.PI * 2);
     context.fill();
   });
+  context.shadowBlur = 0;
 
-  context.fillStyle = '#111111';
+  // Dark pupils
+  context.fillStyle = '#0a1a2a';
   eyes.forEach((eye) => {
     context.beginPath();
-    context.arc(eye.x, eye.y, eyeRadius * 0.5, 0, Math.PI * 2);
+    context.arc(eye.x, eye.y, eyeRadius * 0.45, 0, Math.PI * 2);
     context.fill();
   });
 
-  context.strokeStyle = '#b71c1c';
+  // Forked tongue (red-orange)
+  context.strokeStyle = '#ff4444';
   context.lineWidth = 1.4;
   context.beginPath();
   if (direction === 'UP') {
     context.moveTo(cx, cy - noseOffset);
-    context.lineTo(cx - 3, cy - noseOffset - 3);
+    context.lineTo(cx - 3, cy - noseOffset - 4);
     context.moveTo(cx, cy - noseOffset);
-    context.lineTo(cx + 3, cy - noseOffset - 3);
+    context.lineTo(cx + 3, cy - noseOffset - 4);
   } else if (direction === 'DOWN') {
     context.moveTo(cx, cy + noseOffset);
-    context.lineTo(cx - 3, cy + noseOffset + 3);
+    context.lineTo(cx - 3, cy + noseOffset + 4);
     context.moveTo(cx, cy + noseOffset);
-    context.lineTo(cx + 3, cy + noseOffset + 3);
+    context.lineTo(cx + 3, cy + noseOffset + 4);
   } else if (direction === 'LEFT') {
     context.moveTo(cx - noseOffset, cy);
-    context.lineTo(cx - noseOffset - 3, cy - 3);
+    context.lineTo(cx - noseOffset - 4, cy - 3);
     context.moveTo(cx - noseOffset, cy);
-    context.lineTo(cx - noseOffset - 3, cy + 3);
+    context.lineTo(cx - noseOffset - 4, cy + 3);
   } else {
     context.moveTo(cx + noseOffset, cy);
-    context.lineTo(cx + noseOffset + 3, cy - 3);
+    context.lineTo(cx + noseOffset + 4, cy - 3);
     context.moveTo(cx + noseOffset, cy);
-    context.lineTo(cx + noseOffset + 3, cy + 3);
+    context.lineTo(cx + noseOffset + 4, cy + 3);
   }
   context.stroke();
 }
